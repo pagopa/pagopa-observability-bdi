@@ -41,6 +41,13 @@ def main(year, quarter):
                 ]
             }
         else:
+            try:
+                body = response.json()
+                error_detail = body.get("details") or body.get("message") or response.text
+            except ValueError:
+                error_detail = response.text
+            error_detail = str(error_detail)[:1500]
+
             message = {
                 "text": "✅ *DBI Observability - Send Quarter Data report*",
                 "blocks": [
@@ -48,7 +55,7 @@ def main(year, quarter):
                         "type": "section",
                         "text": {
                             "type": "mrkdwn",
-                            "text": f"❌ *Si sono verificati problemi durante l'invio dei dati del quarter {quarter} relativi all'anno {year}*"
+                            "text": f"❌ *Si sono verificati problemi durante l'invio dei dati del quarter {quarter} relativi all'anno {year}*\n*Status:* {response.status_code}\n*Dettaglio:*\n```{error_detail}```"
                         }
                     }
                 ]
