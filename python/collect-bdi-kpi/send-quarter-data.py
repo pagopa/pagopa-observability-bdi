@@ -24,6 +24,8 @@ def main(year, quarter):
         # Emake the post
         response = requests.get(endpoint, headers=headers)
 
+        print(f"ℹ️ GET {endpoint} -> {response.status_code}: {response.text[:500]}")
+
         # manage response payload
         if response.status_code == 200:
             message = {
