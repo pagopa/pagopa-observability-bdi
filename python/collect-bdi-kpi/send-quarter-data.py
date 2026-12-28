@@ -27,7 +27,9 @@ def main(year, quarter):
         print(f"ℹ️ POST {endpoint} -> {response.status_code}: {response.text[:500]}")
 
         # manage response payload
-        if response.status_code == 200:
+        success = response.status_code == 200
+        if success:
+            response_body = response.text[:2000]
             message = {
                 "text": "✅ *DBI Observability - Send Quarter Data report*",
                 "blocks": [
@@ -35,7 +37,7 @@ def main(year, quarter):
                         "type": "section",
                         "text": {
                             "type": "mrkdwn",
-                            "text": f"✅ *I dati del quarter {quarter} relativi all'anno {year} sono stati inviati con successo*"
+                            "text": f"✅ *I dati del quarter {quarter} relativi all'anno {year} sono stati inviati con successo*\n*Risposta API:*\n```{response_body}```"
                         }
                     }
                 ]
@@ -66,6 +68,12 @@ def main(year, quarter):
             json.dump(message, f, ensure_ascii=False, indent=4)
 
         print("✅ Payload stored in 'payload.json'.")
+
+        # expose the outcome to the workflow to choose the Slack channel
+        github_output = os.getenv('GITHUB_OUTPUT')
+        if github_output:
+            with open(github_output, 'a', encoding='utf-8') as f:
+                f.write(f"success={'true' if success else 'false'}\n")
 
     except Exception as e:
         print(f"❌ Error while invoking the API: {e}")
