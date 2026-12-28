@@ -59,7 +59,7 @@ jobs:
           API_URL: "https://api.platform.pagopa.it/qi/perf-kpi-bdi/v1"
           PYTHONUNBUFFERED: "1"
           YEAR_INPUT: ${{ inputs.year || 'N/A' }}
-          QUARTER_INPUT: ${{ inputs.quarter || '' }}
+          QUARTER_INPUT: ${{ inputs.quarter || 'LAST' }}
 
         run: |          
           cd ./python/collect-bdi-kpi

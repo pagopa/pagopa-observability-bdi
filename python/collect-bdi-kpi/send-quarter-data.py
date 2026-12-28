@@ -3,7 +3,7 @@ import os
 import sys
 import json
 import requests
-import datetime
+from datetime import datetime
 
 def main(year, quarter):
     # Recupera le variabili di ambiente
