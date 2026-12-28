@@ -22,9 +22,9 @@ def main(year, quarter):
 
     try:
         # Emake the post
-        response = requests.get(endpoint, headers=headers)
+        response = requests.post(endpoint, headers=headers)
 
-        print(f"ℹ️ GET {endpoint} -> {response.status_code}: {response.text[:500]}")
+        print(f"ℹ️ POST {endpoint} -> {response.status_code}: {response.text[:500]}")
 
         # manage response payload
         if response.status_code == 200:
