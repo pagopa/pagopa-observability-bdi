@@ -3,7 +3,7 @@ import os
 import sys
 import json
 import requests
-import datetime
+from datetime import datetime
 
 def main(year, quarter):
     # Recupera le variabili di ambiente
@@ -22,10 +22,14 @@ def main(year, quarter):
 
     try:
         # Emake the post
-        response = requests.get(endpoint, headers=headers)
+        response = requests.post(endpoint, headers=headers)
+
+        print(f"ℹ️ POST {endpoint} -> {response.status_code}: {response.text[:500]}")
 
         # manage response payload
-        if response.status_code == 200:
+        success = response.status_code == 200
+        if success:
+            response_body = response.text[:2000]
             message = {
                 "text": "✅ *DBI Observability - Send Quarter Data report*",
                 "blocks": [
@@ -33,12 +37,19 @@ def main(year, quarter):
                         "type": "section",
                         "text": {
                             "type": "mrkdwn",
-                            "text": f"✅ *I dati del quarter {quarter} relativi all'anno {year} sono stati inviati con successo*"
+                            "text": f"✅ *I dati del quarter {quarter} relativi all'anno {year} sono stati inviati con successo*\n*Risposta API:*\n```{response_body}```"
                         }
                     }
                 ]
             }
         else:
+            try:
+                body = response.json()
+                error_detail = body.get("details") or body.get("message") or response.text
+            except ValueError:
+                error_detail = response.text
+            error_detail = str(error_detail)[:1500]
+
             message = {
                 "text": "✅ *DBI Observability - Send Quarter Data report*",
                 "blocks": [
@@ -46,7 +57,7 @@ def main(year, quarter):
                         "type": "section",
                         "text": {
                             "type": "mrkdwn",
-                            "text": f"❌ *Si sono verificati problemi durante l'invio dei dati del quarter {quarter} relativi all'anno {year}*"
+                            "text": f"❌ *Si sono verificati problemi durante l'invio dei dati del quarter {quarter} relativi all'anno {year}*\n*Status:* {response.status_code}\n*Dettaglio:*\n```{error_detail}```"
                         }
                     }
                 ]
@@ -57,6 +68,12 @@ def main(year, quarter):
             json.dump(message, f, ensure_ascii=False, indent=4)
 
         print("✅ Payload stored in 'payload.json'.")
+
+        # expose the outcome to the workflow to choose the Slack channel
+        github_output = os.getenv('GITHUB_OUTPUT')
+        if github_output:
+            with open(github_output, 'a', encoding='utf-8') as f:
+                f.write(f"success={'true' if success else 'false'}\n")
 
     except Exception as e:
         print(f"❌ Error while invoking the API: {e}")

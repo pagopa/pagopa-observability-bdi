@@ -53,13 +53,14 @@ jobs:
           pip install -r ./python/collect-bdi-kpi/requirements.txt
 
       - name: Run Send Quarter Data
+        id: send_quarter_data
         shell: bash
         env:
           API_KEY: ${{ secrets.BDI_API_KEY }}
           API_URL: "https://api.platform.pagopa.it/qi/perf-kpi-bdi/v1"
           PYTHONUNBUFFERED: "1"
           YEAR_INPUT: ${{ inputs.year || 'N/A' }}
-          QUARTER_INPUT: ${{ inputs.quarter || '' }}
+          QUARTER_INPUT: ${{ inputs.quarter || 'LAST' }}
 
         run: |          
           cd ./python/collect-bdi-kpi
@@ -73,12 +74,22 @@ jobs:
 
           python send-quarter-data.py --year "$YEAR" --quarter "$QUARTER"
 
-      - name: Send notification to Slack
+      - name: Send error notification to Slack
         id: slack
-        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.notify != 'false') || (github.event_name == 'schedule' && true) }}
+        if: ${{ steps.send_quarter_data.outputs.success != 'true' && ((github.event_name == 'workflow_dispatch' && inputs.notify != 'false') || github.event_name == 'schedule') }}
         uses: slackapi/slack-github-action@e28cf165c92ffef168d23c5c9000cffc8a25e117 #v1.24.0
         with:
           payload-file-path: "./python/collect-bdi-kpi/payload.json"
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL_REPORT }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+
+      - name: Send confirm notification to Slack
+        id: slack_confirm
+        if: ${{ steps.send_quarter_data.outputs.success == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.notify != 'false') || github.event_name == 'schedule') }}
+        uses: slackapi/slack-github-action@e28cf165c92ffef168d23c5c9000cffc8a25e117 #v1.24.0
+        with:
+          payload-file-path: "./python/collect-bdi-kpi/payload.json"
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL_REPORT_CONFIRM }}
           SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
